@@ -1,0 +1,44 @@
+[
+  {
+    "id": "meddic-deals-01",
+    "title": "A lead is the first stage of an opportunity",
+    "text": "A lead is not a separate object. The opportunity keeps the same ID from the first inquiry to the signed contract, and the original inquiry date, company text, channel and first assignee never change. Leads and unqualified deals do not count towards the pipeline.",
+    "tags": ["MEDDIC Deals"]
+  },
+  {
+    "id": "meddic-deals-02",
+    "title": "Six steps, each with checks",
+    "text": "The steps are discovery, scope, go_no_go, validate, business_case and negotiate. A check is met, lapsed or open. It is calculated from records and cannot be entered. Milestones stay done. Conditions, such as the priority given by the economic buyer, lapse after sales_policy.evidence_valid_days, after an objection, or when the person changes.",
+    "tags": ["MEDDIC Deals"]
+  },
+  {
+    "id": "meddic-deals-03",
+    "title": "First-hand, relayed and estimated statements",
+    "text": "Evidence states who told us, whether it is first-hand, relayed or our own estimate, and whether it is oral or written. Checking the wording of a note does not turn a relayed statement into a confirmation by the economic buyer.",
+    "tags": ["MEDDIC Deals"]
+  },
+  {
+    "id": "meddic-deals-04",
+    "title": "Forecast and evidence are two different things",
+    "text": "Commit, upside and downside are the opinion of sales. Checks are facts from the customer. The forecast review shows both next to each other and gives no win probability.",
+    "tags": ["MEDDIC Deals"]
+  },
+  {
+    "id": "meddic-deals-05",
+    "title": "Who opened a customer",
+    "text": "A salesperson opened a customer if they had the first contact and the customer had never signed before. If the last contact of others is more than sales_policy.dormant_years ago and the customer never signed, it counts as opened again. Creating the account, system accounts and channel meetings do not count as contact.",
+    "tags": ["MEDDIC Deals"]
+  },
+  {
+    "id": "meddic-deals-06",
+    "title": "Customer source and signing group",
+    "text": "Own outreach and company leads are separate. A lead that arrives after the first contact does not change an own customer into a lead customer. Signings are new_business (first deal of an own customer), own_customer, lead_conversion or taken_over. Each branch or subsidiary is a customer of its own; a department is not.",
+    "tags": ["MEDDIC Deals"]
+  },
+  {
+    "id": "meddic-deals-07",
+    "title": "Rule versions and the sample date",
+    "text": "All thresholds are in sales_policy. Change them by adding a version, not by editing one. The values are examples, not recommendations. The sample is fixed at 2026-12-06 through sales_policy.sample_today; leave that field empty for real deals.",
+    "tags": ["MEDDIC Deals"]
+  }
+]
