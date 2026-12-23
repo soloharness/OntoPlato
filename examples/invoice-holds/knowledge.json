@@ -1,0 +1,32 @@
+[
+  {
+    "id": "invoice-holds-01",
+    "title": "What releasing an invoice hold means",
+    "text": "Releasing a hold changes supplier_invoice.status from held to approved in this sample. It does not post, pay or change a purchase order.",
+    "tags": ["Invoice Holds"]
+  },
+  {
+    "id": "invoice-holds-02",
+    "title": "Order in which invoices use up a purchase order line",
+    "text": "All invoices that are not void count against the ordered and received quantity. Approved and paid invoices come first, then pending ones by entry time. An invoice is only compared with what earlier invoices leave over.",
+    "tags": ["Invoice Holds"]
+  },
+  {
+    "id": "invoice-holds-03",
+    "title": "Match types",
+    "text": "po_line.match_type decides the receipt check: two_way ignores receipts and suits services, three_way needs goods received, four_way needs goods accepted by quality.",
+    "tags": ["Invoice Holds"]
+  },
+  {
+    "id": "invoice-holds-04",
+    "title": "Tolerances are examples",
+    "text": "The values in match_tolerance are sample settings, not recommendations. A supplier row wins over the default row of the same currency. Without a matching row nothing is tolerated.",
+    "tags": ["Invoice Holds"]
+  },
+  {
+    "id": "invoice-holds-05",
+    "title": "Totals of held value",
+    "text": "One invoice can have several hold reasons and then counts under each of them. Use the TOTAL_WITHOUT_DOUBLE_COUNTING row for the held total, separately for each currency.",
+    "tags": ["Invoice Holds"]
+  }
+]
