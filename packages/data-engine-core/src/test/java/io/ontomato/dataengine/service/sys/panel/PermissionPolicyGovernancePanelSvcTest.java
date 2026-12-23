@@ -32,6 +32,7 @@ import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import io.ontomato.dataengine.service.authorization.DomainCoauthorValidator;
 import io.ontomato.dataengine.applications.ApplicationCatalog;
+import io.ontomato.dataengine.applications.CatalogRowsFixture;
 import io.ontomato.dataengine.applications.ApplicationPanelUse;
 import io.ontomato.dataengine.bean.action.Action;
 import io.ontomato.dataengine.bean.action.ActionTarget;
@@ -112,7 +113,7 @@ class PermissionPolicyGovernancePanelSvcTest {
 
     private final PostSvc posts = mock(PostSvc.class);
     private final PostPermissionSvc grants = mock(PostPermissionSvc.class);
-    private final ApplicationCatalog applications = mock(ApplicationCatalog.class);
+    private final ApplicationCatalog applications = CatalogRowsFixture.fromAll(mock(ApplicationCatalog.class));
     private final AdminService admin = mock(AdminService.class);
     private final UserSvc users = mock(UserSvc.class);
     private final SysPostDao postDao = mock(SysPostDao.class);

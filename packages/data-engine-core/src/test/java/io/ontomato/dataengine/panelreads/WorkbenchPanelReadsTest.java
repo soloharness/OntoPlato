@@ -239,8 +239,8 @@ class WorkbenchPanelReadsTest {
             if (appId.equals("app-a") && useId.equals("use")) return REGISTRATION;
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Panel entry not found");
         };
-        when(applications.panelReadRegistrations("d")).thenReturn(locate);
-        when(applications.panelPlacementAdmissions(any())).thenReturn((appId, useId) ->
+        when(applications.panelReadRegistrations(eq("d"), any())).thenReturn(locate);
+        when(applications.panelPlacementAdmissions(any(), any())).thenReturn((appId, useId) ->
             appId.equals("app-a") && useId.equals("use")
                 ? new PanelPlacementAdmission(REGISTRATION, EntryOpenDecision.ALLOWED)
                 : new PanelPlacementAdmission(null, EntryOpenDecision.unavailable("PANEL_ENTRY_NOT_FOUND", "Panel entry not found")));
@@ -380,7 +380,7 @@ class WorkbenchPanelReadsTest {
             new DefaultAgentTarget("preset", null, "ops-diagnosis"), Map.of("en", "Diagnosis"),
             null, null, null, null, "frame-conversation", null, false);
         var registration = new PanelReadRegistration("app-a", conversation, null, false);
-        when(applications.panelPlacementAdmissions(any()))
+        when(applications.panelPlacementAdmissions(any(), any()))
             .thenReturn((appId, useId) -> new PanelPlacementAdmission(registration, EntryOpenDecision.ALLOWED));
         when(authorization.decide(same(subject), any())).thenReturn(new Decision(true, null, null));
         when(handler.read(any(), any())).thenReturn(Map.of("label", "Example"));
@@ -405,7 +405,7 @@ class WorkbenchPanelReadsTest {
             Map.of("selected", Map.of("literal", Map.of("key", "registered", "number", new BigDecimal("1.00")))),
             null, null, null, null, false);
         var registration = new PanelReadRegistration("app-a", use, null, false);
-        when(applications.panelPlacementAdmissions(any()))
+        when(applications.panelPlacementAdmissions(any(), any()))
             .thenReturn((appId, useId) -> new PanelPlacementAdmission(registration, EntryOpenDecision.ALLOWED));
         when(authorization.decide(same(subject), any())).thenReturn(new Decision(true, null, null));
         when(handler.read(any(), any())).thenReturn(Map.of("label", "Example"));
@@ -430,7 +430,7 @@ class WorkbenchPanelReadsTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.results[0].status").value("ready"))
             .andExpect(jsonPath("$.results[0].items").doesNotHaveJsonPath());
-        verify(applications).panelPlacementAdmissions(subject);
+        verify(applications).panelPlacementAdmissions(eq(subject), eq(Set.of("app-a")));
         verify(authorization, atLeastOnce()).decide(same(subject), any());
         verify(appendAdmission).admit(same(subject), eq(Map.of("selected", "registered")));
         verifyNoInteractions(appendReader);
@@ -940,7 +940,7 @@ class WorkbenchPanelReadsTest {
         var home = new PanelReadRegistration("home",
             new ApplicationPanelUse("home", "page", "home-panel", "/home", null, Map.of("en", "Home"), null,
                 Map.of(), null, null, null, null, false), null, false);
-        when(applications.panelPlacementAdmissions(any())).thenReturn((app, use) ->
+        when(applications.panelPlacementAdmissions(any(), any())).thenReturn((app, use) ->
             new PanelPlacementAdmission("home".equals(app) ? home : REGISTRATION, EntryOpenDecision.ALLOWED));
         var panel = ProductStorageTypes.Kind.PANEL;
         var projection = ProductStorageTypes.Kind.PROJECTION;
@@ -1150,14 +1150,14 @@ class WorkbenchPanelReadsTest {
             .andExpect(jsonPath("$.entries[2].status").value(400));
         verify(identity).verifyWorkbenchPanelViewer();
         verify(identity, never()).getCurrentUser();
-        verify(applications).panelReadRegistrations("d");
+        verify(applications).panelReadRegistrations(eq("d"), eq(Set.of("missing", "app-a")));
         verifyNoInteractions(authorization, handler);
     }
 
     @Test
     void locateKeepsRefusalParamsWithoutReturningRegistrationFacts() throws Exception {
         authenticated();
-        when(applications.panelReadRegistrations("d")).thenReturn((applicationId, useId) -> {
+        when(applications.panelReadRegistrations(eq("d"), any())).thenReturn((applicationId, useId) -> {
             throw new PlatformRefusalException(HttpStatus.FORBIDDEN, "OBJECT_FORBIDDEN", "The panel cannot be used", PANEL_USE_PARAMS);
         });
         http.perform(request("""
@@ -1227,7 +1227,7 @@ class WorkbenchPanelReadsTest {
         verify(identity).verifyWorkbenchPanelViewer();
         verify(identity, never()).getCurrentUser();
         verify(authorization).resolveSubject(subject.identity());
-        verify(applications).panelPlacementAdmissions(readSubject);
+        verify(applications).panelPlacementAdmissions(eq(readSubject), any());
         verify(authorization).decide(eq(readSubject), any(ObjectAccess.class));
         verify(handler).read(readSubject, Map.of("selected", "registered"));
     }
@@ -1251,10 +1251,10 @@ class WorkbenchPanelReadsTest {
         http.perform(request(body)).andExpect(status().isOk())
             .andExpect(jsonPath("$.results[0].payload.total").value(1))
             .andExpect(jsonPath("$.results[1].payload.total").value(1));
-        verify(applications).panelPlacementAdmissions(same(subject));
+        verify(applications).panelPlacementAdmissions(same(subject), any());
         clearInvocations(applications, authorization, handler);
 
-        when(applications.panelPlacementAdmissions(same(subject))).thenReturn((appId, useId) ->
+        when(applications.panelPlacementAdmissions(same(subject), any())).thenReturn((appId, useId) ->
             new PanelPlacementAdmission(REGISTRATION, EntryOpenDecision.forbidden("ENTRY_FORBIDDEN", "denied")));
         http.perform(request(body)).andExpect(status().isOk())
             .andExpect(jsonPath("$.results[0].status").value("forbidden"))
@@ -1263,7 +1263,7 @@ class WorkbenchPanelReadsTest {
             .andExpect(jsonPath("$.results[1].status").value("forbidden"))
             .andExpect(jsonPath("$.results[1].code").value("ENTRY_FORBIDDEN"))
             .andExpect(jsonPath("$.results[1].payload").doesNotExist());
-        verify(applications).panelPlacementAdmissions(same(subject));
+        verify(applications).panelPlacementAdmissions(same(subject), any());
         verify(authorization, never()).decide(any(), any(ObjectAccess.class));
         verifyNoInteractions(handler);
     }
@@ -1523,7 +1523,7 @@ class WorkbenchPanelReadsTest {
                 null, Map.of("selected", Map.of("literal", Map.of("key", "registered", "number", new BigDecimal("1.00")))),
                 null, null, null, null, false),
             "frame", false);
-        when(applications.panelPlacementAdmissions(same(subject)))
+        when(applications.panelPlacementAdmissions(same(subject), any()))
             .thenReturn((appId, useId) -> new PanelPlacementAdmission(detailRegistration, EntryOpenDecision.ALLOWED))
             .thenReturn((appId, useId) -> new PanelPlacementAdmission(detailRegistration, new EntryOpenDecision(false, false, "OBJECT_FORBIDDEN", "The panel cannot be used", PANEL_USE_PARAMS)))
             .thenReturn((appId, useId) -> new PanelPlacementAdmission(detailRegistration, EntryOpenDecision.unavailable("PRODUCT_UNAVAILABLE", "Current product definition not found")))

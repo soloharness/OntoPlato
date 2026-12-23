@@ -123,8 +123,10 @@ final class WorkbenchPanelReads {
     LocateResult locate(Locate request, Viewer viewer, ApplicationShareContext share) {
         if (request.entries() == null) throw badRequest("An entries array is required");
         if (request.entries().isEmpty()) return new LocateResult(viewer, List.of());
-        var registrations = share == null ? applications.panelReadRegistrations(viewer.domainId()) : null;
-        var admissions = share == null ? null : applications.panelPlacementAdmissions(share.subject());
+        var applicationIds = request.entries().stream().filter(Objects::nonNull).map(EntryKey::applicationId)
+            .filter(id -> !blank(id)).collect(Collectors.toUnmodifiableSet());
+        var registrations = share == null ? applications.panelReadRegistrations(viewer.domainId(), applicationIds) : null;
+        var admissions = share == null ? null : applications.panelPlacementAdmissions(share.subject(), applicationIds);
         var locations = new ArrayList<LocatedEntry>();
         for (var key : request.entries()) {
             if (key == null || blank(key.applicationId()) || blank(key.useId())) {
@@ -204,7 +206,10 @@ final class WorkbenchPanelReads {
             return callerScope == null ? access : capture(callerScope).queryAccess(access);
         });
         var placements = batch.reads().stream().anyMatch(item -> item != null && !direct(item))
-            ? applications.panelPlacementAdmissions(subject) : null;
+            ? applications.panelPlacementAdmissions(subject, batch.reads().stream()
+                .filter(item -> item != null && item.source() != null).map(item -> item.source().applicationId())
+                .filter(id -> !blank(id)).collect(Collectors.toUnmodifiableSet()))
+            : null;
         var tasks = batch.reads().stream()
             .map(item -> {
                 if (share != null && !sharedReadSource(share, item))

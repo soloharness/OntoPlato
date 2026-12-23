@@ -113,7 +113,7 @@ class ApplicationCatalogReconciliationTest extends PostgresTestDatabase {
         assertTrue(roots.get("app-upgrade/browse").panelIds().contains("panel-upgrade"));
         assertTrue(roots.get("ontology/ontology-skills").panelIds().contains("builtin-product-skills-library"));
         assertFalse(ApplicationEntryEvents.rootsInDomain(catalog, "another-domain", null).containsKey("app-upgrade/browse"));
-        assertEquals("panel-upgrade", catalog.panelReadRegistrations("domain").apply("app-upgrade", "browse").use().panelId());
+        assertEquals("panel-upgrade", catalog.panelReadRegistrations("domain", java.util.Set.of("app-upgrade")).apply("app-upgrade", "browse").use().panelId());
     }
 
     /** A user application row as the retired hosted publication used to create it, for catalogue fixtures. */

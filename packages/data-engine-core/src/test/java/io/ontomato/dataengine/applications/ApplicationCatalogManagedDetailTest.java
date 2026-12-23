@@ -27,7 +27,7 @@ class ApplicationCatalogManagedDetailTest {
     void catalogueRecordAndBuilderRecordExposeManagedStatusAndLocalizedReason() {
         var access = mock(ApplicationAccess.class);
         var authorization = EntryAuthorizationFixture.allowEntries();
-        var catalog = spy(new ApplicationCatalog(
+        var catalog = CatalogRowsFixture.fromAll(spy(new ApplicationCatalog(
             mock(JdbcTemplate.class),
             mock(TransactionTemplate.class),
             access,
@@ -37,7 +37,7 @@ class ApplicationCatalogManagedDetailTest {
             mock(MemberPrincipalDirectory.class),
             authorization,
             EntryAuthorizationFixture.allPanelsPresent()
-        ));
+        )));
 
         var user = mock(User.class);
         when(user.getId()).thenReturn("u-1");
@@ -79,9 +79,9 @@ class ApplicationCatalogManagedDetailTest {
     void builderReadsExposeEditVocabularyOnlyAfterCatalogueAdmission() throws Exception {
         var authorization = EntryAuthorizationFixture.entries((actor, entry) -> "reader".equals(actor.userId()));
         var identity = mock(SaTokenIdentityService.class);
-        var catalog = spy(new ApplicationCatalog(mock(JdbcTemplate.class), mock(TransactionTemplate.class),
+        var catalog = CatalogRowsFixture.fromAll(spy(new ApplicationCatalog(mock(JdbcTemplate.class), mock(TransactionTemplate.class),
             mock(ApplicationAccess.class), "{}", mock(ApplicationIconCatalog.class), identity,
-            mock(MemberPrincipalDirectory.class), authorization, EntryAuthorizationFixture.allPanelsPresent()));
+            mock(MemberPrincipalDirectory.class), authorization, EntryAuthorizationFixture.allPanelsPresent())));
         var use = new ApplicationPanelUse("main", "builder-main", "panel", "/applications/app/main", null, Map.of("en", "Main"));
         var app = JSONObject.of("id", "app", "domainId", "domain", "entry",
             JSONObject.of("path", "/applications/app", "renderer", "panels"), "panelUses", List.of(use));

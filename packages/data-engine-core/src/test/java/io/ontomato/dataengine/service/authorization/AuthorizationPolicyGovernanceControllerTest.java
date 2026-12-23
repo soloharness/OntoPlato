@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.alibaba.fastjson2.JSONObject;
 import io.ontomato.dataengine.applications.ApplicationCatalog;
+import io.ontomato.dataengine.applications.CatalogRowsFixture;
 import io.ontomato.dataengine.applications.ApplicationPanelUse;
 import io.ontomato.dataengine.applications.DefaultAgentTarget;
 import io.ontomato.dataengine.bean.action.Action;
@@ -63,7 +64,7 @@ class AuthorizationPolicyGovernanceControllerTest {
     private final SaTokenIdentityService identity = mock(SaTokenIdentityService.class);
     private final AuthorizationSubjects subjects = mock(AuthorizationSubjects.class);
     private final JdbcAuthorizationStore store = mock(JdbcAuthorizationStore.class);
-    private final ApplicationCatalog catalog = mock(ApplicationCatalog.class);
+    private final ApplicationCatalog catalog = CatalogRowsFixture.fromAll(mock(ApplicationCatalog.class));
     private final WorkflowDao workflows = mock(WorkflowDao.class);
     private final TaskStore triggers = mock(TaskStore.class);
     private final ActionDao actions = mock(ActionDao.class);

@@ -48,8 +48,8 @@ class PanelApplicationsTest {
         when(tx.execute(any())).thenAnswer(call -> ((TransactionCallback<?>)call.getArgument(0)).doInTransaction(null));
 
 
-        catalog = spy(new ApplicationCatalog(db, tx, access, "{}", icons, registrant, grants, authorization,
-            EntryAuthorizationFixture.allPanelsPresent()));
+        catalog = CatalogRowsFixture.fromAll(spy(new ApplicationCatalog(db, tx, access, "{}", icons, registrant, grants, authorization,
+            EntryAuthorizationFixture.allPanelsPresent())));
         doReturn(List.of()).when(catalog).all();
     }
     private JSONObject publish(String id, ApplicationController.PanelRegistration registration, User user) {
@@ -193,6 +193,7 @@ class PanelApplicationsTest {
         var requested = app("app-panel-a", "panels", List.of(use("active", null), use("denied", null), use("reserved", null)));
         var builtIn = app("builtin-elsewhere", "panels", List.of(use("builtin-elsewhere", "reserved", null)));
         builtIn.put("domainId", null);
+        doCallRealMethod().when(catalog).applicationsInDomain(any(), anySet());
         doReturn(List.of(builtIn, requested)).when(db).query(contains("domain_id = ? AND id = ANY (?)"),
             any(RowMapper.class), eq("domain"), any(SqlArrayValue.class));
         var subject = authorization.resolveSubject(
@@ -221,9 +222,9 @@ class PanelApplicationsTest {
         assertEquals("frame-root", opened.getString("framePanelId"));
         assertFalse(opened.getBooleanValue("allowStandalone"));
         assertEquals(new ApplicationCatalog.PanelReadRegistration("app-panel-a", use, "frame-root", false),
-            catalog.panelReadRegistrations("domain").apply("app-panel-a", use.id()));
+            catalog.panelReadRegistrations("domain", Set.of("app-panel-a")).apply("app-panel-a", use.id()));
         assertEquals(404, assertThrows(ResponseStatusException.class,
-            () -> catalog.panelReadRegistrations("another-domain").apply("app-panel-a", use.id())).getStatusCode().value());
+            () -> catalog.panelReadRegistrations("another-domain", Set.of("app-panel-a")).apply("app-panel-a", use.id())).getStatusCode().value());
         assertEquals(403, assertThrows(ResponseStatusException.class,
             () -> catalog.openPanelEntry(null, "app-panel-a", "use-menu", subject)).getStatusCode().value());
         verify(authorization, never()).resolveSubject(any());
@@ -827,9 +828,9 @@ class PanelApplicationsTest {
         existing.put("groups", List.of());
         // Viewer can enter ONLY use-alpha, cannot maintain the app.
         var limitedAuth = EntryAuthorizationFixture.entries((actor, entryId) -> "app-panel-a/use-alpha".equals(entryId));
-        var limitedCatalog = spy(new ApplicationCatalog(db, tx, access, "{}", icons, registrant, grants, limitedAuth,
-            EntryAuthorizationFixture.allPanelsPresent()));
-        doReturn(List.of(existing)).when(limitedCatalog).loadApplications(true);
+        var limitedCatalog = CatalogRowsFixture.fromAll(spy(new ApplicationCatalog(db, tx, access, "{}", icons, registrant, grants, limitedAuth,
+            EntryAuthorizationFixture.allPanelsPresent())));
+        doReturn(List.of(existing)).when(limitedCatalog).all();
         when(access.domainOpenEntryIds("domain")).thenReturn(Set.of("app-panel-a/use-alpha"));
         when(grants.principalNames(any(), anyList())).thenReturn(Map.of());
 

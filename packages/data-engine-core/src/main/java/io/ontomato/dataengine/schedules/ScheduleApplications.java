@@ -25,9 +25,9 @@ public class ScheduleApplications {
   }
 
   public ScheduleApplication require(String id, String domain) {
-    var app = catalog.all().stream().filter(row -> id.equals(row.getString("id"))
-        && (row.getString("domainId") == null || domain.equals(row.getString("domainId"))))
-        .findFirst().orElseThrow(ScheduleApplications::missing);
+    var app = catalog.find(id)
+        .filter(row -> row.getString("domainId") == null || domain.equals(row.getString("domainId")))
+        .orElseThrow(ScheduleApplications::missing);
     String adapter = app.getString("scheduleAdapter");
     if (adapter == null) throw missing();
     String[] binding = adapter.split(":",2);

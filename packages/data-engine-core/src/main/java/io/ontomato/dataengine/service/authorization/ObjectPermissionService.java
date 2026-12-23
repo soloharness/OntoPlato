@@ -898,10 +898,9 @@ public class ObjectPermissionService {
                         nonBlank(trigger.definition().title(), id), facts, facts.coauthorIds(), null, false, null);
             }
             case APPLICATION -> {
-                var app = applications.all().stream()
-                        .filter(a -> id.equals(a.getString("id"))
-                                && (a.getString("domainId") == null || Objects.equals(domainId, a.getString("domainId"))))
-                        .findFirst().orElse(null);
+                var app = applications.find(id)
+                        .filter(a -> a.getString("domainId") == null || Objects.equals(domainId, a.getString("domainId")))
+                        .orElse(null);
                 if (app == null) {
                     if (requireExists) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Application not found.");
                     yield new ResolvedObject(new ObjectTarget(domainId, kind, id), id,

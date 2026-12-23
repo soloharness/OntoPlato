@@ -170,9 +170,9 @@ class MarketApplicationServiceTest {
                 "names", JSONObject.of("en", "Market app"), "panelSettings", new JSONObject(),
                 "entry", JSONObject.of("renderer", "panels", "path", "/applications/" + appId),
                 "groups", List.of(), "panelUses", List.of());
-        var catalog = spy(new ApplicationCatalog(db, transactions, access, "{}", mock(ApplicationIconCatalog.class),
+        var catalog = CatalogRowsFixture.fromAll(spy(new ApplicationCatalog(db, transactions, access, "{}", mock(ApplicationIconCatalog.class),
                 identity, mock(io.ontomato.dataengine.service.sys.impl.MemberPrincipalDirectory.class),
-                auth, EntryAuthorizationFixture.allPanelsPresent()));
+                auth, EntryAuthorizationFixture.allPanelsPresent())));
         doReturn(List.of(app)).when(catalog).all();
         org.springframework.test.util.ReflectionTestUtils.setField(store, "applications", catalog);
         var products = mock(GovernedProductStorageService.class);

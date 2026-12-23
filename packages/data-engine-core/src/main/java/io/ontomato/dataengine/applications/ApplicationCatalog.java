@@ -198,10 +198,6 @@ public class ApplicationCatalog {
         this.panels = Objects.requireNonNull(panels, "panels");
     }
     public List<JSONObject> all() {
-        return loadApplications(false);
-    }
-
-    List<JSONObject> loadApplications(boolean includeUpdatedAt) {
         return db.query(APPLICATION_ROWS + APPLICATION_ORDER, applicationRow());
     }
 
@@ -247,27 +243,33 @@ public class ApplicationCatalog {
                         .collect(java.util.stream.Collectors.toUnmodifiableSet()));
     }
 
-    private List<JSONObject> applicationsInDomain(String domainId) {
-        return all().stream().filter(app -> app.getString("domainId") == null
-            || Objects.equals(app.getString("domainId"), domainId)).toList();
+    List<JSONObject> applicationsInDomain(String domainId) {
+        return db.query(APPLICATION_ROWS + " AND (domain_id IS NULL OR domain_id = ?)" + APPLICATION_ORDER,
+                applicationRow(), domainId);
     }
     public record ApplicationEntries(JSONObject application, List<ApplicationPanelUse> entries) {}
 
     public List<ApplicationEntries> entriesInDomain(String domainId) {
-        var apps = applicationsInDomain(domainId);
+        return applicationEntries(applicationsInDomain(domainId));
+    }
+
+    private static List<ApplicationEntries> applicationEntries(List<JSONObject> apps) {
         var pageKeys = new BuiltinPageKeys(apps);
         return apps.stream().map(app -> new ApplicationEntries(app, actualEntries(app, pageKeys))).toList();
     }
 
     public JSONObject require(String id) {
-        return require(all(), id);
+        return find(id).orElseThrow(ApplicationCatalog::applicationNotFound);
     }
     public Optional<JSONObject> find(String id) {
-        return all().stream().filter(a -> id.equals(a.getString("id"))).findFirst();
+        return db.query(APPLICATION_ROWS + " AND id = ?", applicationRow(), id).stream().findFirst();
     }
     private static JSONObject require(List<JSONObject> apps, String id) {
         return apps.stream().filter(a -> id.equals(a.getString("id"))).findFirst()
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Application not found"));
+            .orElseThrow(ApplicationCatalog::applicationNotFound);
+    }
+    private static ResponseStatusException applicationNotFound() {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, "Application not found");
     }
     public boolean inDomain(JSONObject app, User user) {
         return inDomainId(app, user.getDomainId());
@@ -295,7 +297,13 @@ public class ApplicationCatalog {
         return visibleEntries(caller, applicationsInDomain(caller.actor.domainId(), applicationIds), applicationIds::contains);
     }
 
-    private List<JSONObject> applicationsInDomain(String domainId, Set<String> applicationIds) {
+    /** One application whatever its domain, with the built-in applications whose page keys are reserved. */
+    List<JSONObject> applicationWithBuiltins(String applicationId) {
+        return db.query(APPLICATION_ROWS + " AND (domain_id IS NULL OR id = ?)" + APPLICATION_ORDER,
+                applicationRow(), applicationId);
+    }
+
+    List<JSONObject> applicationsInDomain(String domainId, Set<String> applicationIds) {
         // Built-in page-key reservations also apply when their applications are outside the selection.
         return db.query(APPLICATION_ROWS + " AND (domain_id IS NULL OR (domain_id = ? AND id = ANY (?)))" + APPLICATION_ORDER,
                 applicationRow(), domainId, new SqlArrayValue("varchar", applicationIds.toArray()));
@@ -438,7 +446,7 @@ public class ApplicationCatalog {
 
     List<JSONObject> builderProjects(SubjectContext subject, String search) {
         var caller = catalogueSubject(subject);
-        var apps = loadApplications(true).stream().filter(app -> inDomainId(app, caller.actor.domainId())).toList();
+        var apps = applicationsInDomain(caller.actor.domainId());
         var pageKeys = new BuiltinPageKeys(apps);
         if (apps.stream().filter(app -> "app-builder".equals(app.getString("id")))
                 .noneMatch(app -> !admittedEntries(app, caller, pageKeys).isEmpty()))
@@ -502,7 +510,7 @@ public class ApplicationCatalog {
         var after = cursor == null ? null : parseCatalogueCursor(cursor, sort, cursorType);
         var keyword = search.strip().toLowerCase(Locale.ROOT);
         var rows = new ArrayList<JSONObject>();
-        var apps = loadApplications(true).stream().filter(app -> inDomainId(app, subject.actor.domainId())).toList();
+        var apps = applicationsInDomain(subject.actor.domainId());
         var pageKeys = new BuiltinPageKeys(apps);
         var ordered = apps.stream().filter(app -> matchesCatalogue(app, keyword))
             .map(app -> new CatalogueRow(app, catalogueKey(app, "name".equals(sort) ? catalogueName(app, locale) : null)))
@@ -642,7 +650,7 @@ public class ApplicationCatalog {
 
     public String catalogueApplicationName(String id, SubjectContext subject, Locale locale) {
         var caller = catalogueSubject(subject);
-        var apps = applicationsInDomain(caller.actor.domainId());
+        var apps = applicationsInDomain(caller.actor.domainId(), Set.of(id));
         var app = apps.stream().filter(candidate -> id.equals(candidate.getString("id"))).findFirst()
             .orElseThrow(() -> catalogueNotFound(locale, CatalogueView.PANEL_RECORD));
         if (!canViewCatalogue(app, caller, new BuiltinPageKeys(apps), caller.canEdit(app)))
@@ -1261,7 +1269,7 @@ public class ApplicationCatalog {
         if (slash <= 0 || slash == entryId.length() - 1) return null;
         String applicationId = entryId.substring(0, slash);
         String useId = entryId.substring(slash + 1);
-        var apps = applicationsInDomain(domainId);
+        var apps = applicationsInDomain(domainId, Set.of(applicationId));
         var app = apps.stream()
                 .filter(candidate -> applicationId.equals(candidate.getString("id"))
                         && domainId.equals(candidate.getString("domainId")))
@@ -1353,7 +1361,7 @@ public class ApplicationCatalog {
 
     public EntryOpenDecision admitRegisteredEntry(String entryId, SubjectContext context) {
         var subject = catalogueSubject(context);
-        var apps = applicationsInDomain(subject.actor.domainId());
+        var apps = applicationsInDomain(subject.actor.domainId(), entryApplicationIds(Set.of(entryId)));
         var pageKeys = new BuiltinPageKeys(apps);
         for (var app : apps) {
             for (var use : actualEntries(app, pageKeys)) {
@@ -1373,7 +1381,7 @@ public class ApplicationCatalog {
     /** Admits a registered panel entry (or caller-supplied content panel override, such as personal home) using the single openability rule. */
     public EntryOpenDecision admitOpenableEntry(String applicationId, String useId, String overridePanelId, SubjectContext context) {
         var subject = catalogueSubject(context);
-        var apps = applicationsInDomain(subject.actor.domainId());
+        var apps = applicationsInDomain(subject.actor.domainId(), Set.of(applicationId));
         var pageKeys = new BuiltinPageKeys(apps);
         var app = apps.stream().filter(item -> applicationId.equals(item.getString("id"))).findFirst().orElse(null);
         if (app == null) {
@@ -1394,10 +1402,11 @@ public class ApplicationCatalog {
 
     public record PanelPlacementAdmission(PanelReadRegistration registration, EntryOpenDecision decision) {}
 
-    /** Request-local view of registered panel placements admitted by the single entry-openability rule. */
-    public BiFunction<String, String, PanelPlacementAdmission> panelPlacementAdmissions(SubjectContext context) {
+    /** Request-local view of the named applications' panel placements admitted by the single entry-openability rule. */
+    public BiFunction<String, String, PanelPlacementAdmission> panelPlacementAdmissions(SubjectContext context,
+                                                                                        Set<String> applicationIds) {
         var subject = catalogueSubject(context);
-        var apps = applicationsInDomain(subject.actor.domainId());
+        var apps = applicationsInDomain(subject.actor.domainId(), applicationIds);
         var pageKeys = new BuiltinPageKeys(apps);
         var preloadedApps = new HashSet<String>();
         var cache = new java.util.concurrent.ConcurrentHashMap<List<String>, PanelPlacementAdmission>();
@@ -1444,7 +1453,7 @@ public class ApplicationCatalog {
     }
 
     public boolean canEnter(String id, User user) {
-        var apps = all();
+        var apps = applicationWithBuiltins(id);
         return canEnter(require(apps, id), new ApplicationSubject(user), new BuiltinPageKeys(apps));
     }
 
@@ -1467,7 +1476,7 @@ public class ApplicationCatalog {
     }
 
     JSONObject proxyApplication(String id, User user) {
-        var apps = applicationsInDomain(user.getDomainId());
+        var apps = applicationsInDomain(user.getDomainId(), Set.of(id));
         var app = apps.stream().filter(a -> id.equals(a.getString("id"))).findFirst().orElseThrow(ApplicationCatalog::denied);
         if (!List.of("hosted", "connected").contains(app.getString("kind"))) throw denied();
         var entries = actualEntries(app, new BuiltinPageKeys(apps));
@@ -1513,7 +1522,7 @@ public class ApplicationCatalog {
             throw bad("Unknown application icon '" + changed + "'.");
     }
     public JSONObject view(String id, User user) {
-        var apps = all();
+        var apps = applicationWithBuiltins(id);
         return view(require(apps, id), user, new BuiltinPageKeys(apps));
     }
 
@@ -1827,17 +1836,22 @@ public class ApplicationCatalog {
 
     /** Whether the application exists in the domain and reaches the rail only through defaults or favorites. */
     public boolean railShortcut(String domainId, String id) {
-        return applicationsInDomain(domainId).stream()
+        return applicationsInDomain(domainId, Set.of(id)).stream()
                 .anyMatch(app -> id.equals(app.getString("id")) && "shortcuts".equals(app.getString("rail")));
     }
 
     public Set<String> registeredApplicationIds(String domainId, Set<String> keys) {
-        return applicationsInDomain(domainId).stream().map(app -> app.getString("id"))
+        return applicationsInDomain(domainId, keys).stream().map(app -> app.getString("id"))
                 .filter(keys::contains).collect(java.util.stream.Collectors.toUnmodifiableSet());
     }
 
+    private static Set<String> entryApplicationIds(Set<String> entryIds) {
+        return entryIds.stream().filter(id -> id.indexOf('/') > 0).map(id -> id.substring(0, id.indexOf('/')))
+                .collect(java.util.stream.Collectors.toUnmodifiableSet());
+    }
+
     public Set<String> registeredEntryIds(String domainId, Set<String> entryIds) {
-        return entriesInDomain(domainId).stream().flatMap(application -> {
+        return applicationEntries(applicationsInDomain(domainId, entryApplicationIds(entryIds))).stream().flatMap(application -> {
             var appId = application.application().getString("id");
             return application.entries().stream().map(entry -> ApplicationEntryEvents.entryId(appId, entry.id()));
         }).filter(entryIds::contains).collect(java.util.stream.Collectors.toUnmodifiableSet());
@@ -1942,7 +1956,8 @@ public class ApplicationCatalog {
     }
 
     private JSONObject resolveEntryById(String applicationId, String useId, ApplicationSubject subject, boolean opening) {
-        var apps = opening ? applicationsInDomain(subject.actor.domainId()) : all();
+        var apps = opening ? applicationsInDomain(subject.actor.domainId(), Set.of(applicationId))
+            : applicationWithBuiltins(applicationId);
         var app = require(apps, applicationId);
         if (!inDomainId(app, subject.actor.domainId())) throw denied();
         var pageKeys = new BuiltinPageKeys(apps);
@@ -1953,7 +1968,7 @@ public class ApplicationCatalog {
 
     /** Registration facts for the authenticated workbench. The object owner separately checks use. */
     public JSONObject registeredEntry(String applicationId, String useId, User user) {
-        var entry = panelReadRegistrations(user.getDomainId()).apply(applicationId, useId);
+        var entry = panelReadRegistrations(user.getDomainId(), Set.of(applicationId)).apply(applicationId, useId);
         return JSONObject.of("applicationId", entry.applicationId(), "use", entry.use(), "framePanelId", entry.framePanelId());
     }
 
@@ -1964,9 +1979,9 @@ public class ApplicationCatalog {
         }
     }
 
-    /** A request-local view of registrations, without admitting any entry or definition. */
-    public BiFunction<String, String, PanelReadRegistration> panelReadRegistrations(String domainId) {
-        var apps = applicationsInDomain(domainId);
+    /** A request-local view of the named applications' registrations, without admitting any entry or definition. */
+    public BiFunction<String, String, PanelReadRegistration> panelReadRegistrations(String domainId, Set<String> applicationIds) {
+        var apps = applicationsInDomain(domainId, applicationIds);
         var pageKeys = new BuiltinPageKeys(apps);
         return (applicationId, useId) -> {
             var app = apps.stream().filter(item -> applicationId.equals(item.getString("id"))).findFirst()

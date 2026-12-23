@@ -14,6 +14,7 @@ import io.ontomato.dataengine.service.sys.impl.MemberPrincipalDirectory;
 import io.ontomato.dataengine.service.QueryAccessService;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -34,9 +35,9 @@ class ApplicationCatalogEntryMenuTest {
 
 
 
-        var catalog = spy(new ApplicationCatalog(mock(JdbcTemplate.class), mock(TransactionTemplate.class), access,
+        var catalog = CatalogRowsFixture.fromAll(spy(new ApplicationCatalog(mock(JdbcTemplate.class), mock(TransactionTemplate.class), access,
             "{}", mock(ApplicationIconCatalog.class), mock(SaTokenIdentityService.class), grants, authorization,
-            EntryAuthorizationFixture.allPanelsPresent()));
+            EntryAuthorizationFixture.allPanelsPresent())));
         doReturn(List.of(multi, single, leaf)).when(catalog).all();
 
         var multiMenu = (ApplicationCatalog.EntryMenu) catalog.resolveEntry("multi", first.id(), user).get("menu");
@@ -77,9 +78,9 @@ class ApplicationCatalogEntryMenuTest {
             "panelUses", List.of(conversation, grouped, detail));
 
 
-        var catalog = spy(new ApplicationCatalog(mock(JdbcTemplate.class), mock(TransactionTemplate.class), access,
+        var catalog = CatalogRowsFixture.fromAll(spy(new ApplicationCatalog(mock(JdbcTemplate.class), mock(TransactionTemplate.class), access,
             "{}", mock(ApplicationIconCatalog.class), mock(SaTokenIdentityService.class), grants, authorization,
-            EntryAuthorizationFixture.allPanelsPresent()));
+            EntryAuthorizationFixture.allPanelsPresent())));
         doReturn(List.of(app)).when(catalog).all();
 
         var fromConversation = (ApplicationCatalog.EntryMenu) catalog.resolveEntry("operations", conversation.id(), user).get("menu");
@@ -102,9 +103,9 @@ class ApplicationCatalogEntryMenuTest {
         var agents = app("agents", List.of(settings));
         agents.getJSONObject("entry").put("entryKey", "agents");
         agents.getJSONObject("entry").put("home", "/agents/chat");
-        var catalog = spy(new ApplicationCatalog(mock(JdbcTemplate.class), mock(TransactionTemplate.class),
+        var catalog = CatalogRowsFixture.fromAll(spy(new ApplicationCatalog(mock(JdbcTemplate.class), mock(TransactionTemplate.class),
             mock(ApplicationAccess.class), "{}", mock(ApplicationIconCatalog.class), mock(SaTokenIdentityService.class),
-            grants, authorization, EntryAuthorizationFixture.allPanelsPresent()));
+            grants, authorization, EntryAuthorizationFixture.allPanelsPresent())));
         doReturn(List.of(agents)).when(catalog).all();
         var chatReader = new QueryAccessService.GrantUser("chat-reader", "domain-a");
         var settingsReader = new QueryAccessService.GrantUser("settings-reader", "domain-a");
@@ -117,7 +118,7 @@ class ApplicationCatalogEntryMenuTest {
             chat.path(), null, chat.names());
         agents.put("panelUses", List.of(content, settings));
         assertEquals(content, catalog.resolveEntry("/agents/chat", chatReader).getObject("use", ApplicationPanelUse.class));
-        assertEquals(content, catalog.panelReadRegistrations("domain-a").apply("agents", "agents").use());
+        assertEquals(content, catalog.panelReadRegistrations("domain-a", Set.of("agents")).apply("agents", "agents").use());
         assertEquals(List.of("/agents/chat"), catalog.visible(chatReader).getFirst().getList("entryPaths", String.class));
         assertEquals(settings, catalog.resolveEntry("/agents", settingsReader).getObject("use", ApplicationPanelUse.class));
         assertEquals(List.of(settings.path()), catalog.view("agents", settingsReader).getList("entryPaths", String.class));

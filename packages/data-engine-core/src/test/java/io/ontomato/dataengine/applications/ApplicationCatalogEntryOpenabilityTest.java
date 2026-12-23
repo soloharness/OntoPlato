@@ -143,7 +143,7 @@ class ApplicationCatalogEntryOpenabilityTest {
         });
 
         assertEquals(Set.of("app-one/new"), catalog.openableEntryIds(subject));
-        verify(catalog).all();
+        verify(catalog).applicationsInDomain(DOMAIN);
         assertEquals("OBJECT_FORBIDDEN", catalog.admitOpenableEntry("app-one", "blocked", subject).code());
         assertFalse(catalog.admitOpenableEntry("app-two", "new", subject).allowed());
 
@@ -293,7 +293,7 @@ class ApplicationCatalogEntryOpenabilityTest {
         assertEquals(HttpStatus.FORBIDDEN, assertThrows(ResponseStatusException.class,
             () -> listOnlyCatalog.resolveEntry(detail.path(), user)).getStatusCode());
         assertFalse(listOnlyCatalog.admitOpenableEntry("app-demo", "detail", subject).allowed());
-        var listOnlyPlacements = listOnlyCatalog.panelPlacementAdmissions(subject);
+        var listOnlyPlacements = listOnlyCatalog.panelPlacementAdmissions(subject, Set.of("app-demo"));
         assertTrue(listOnlyPlacements.apply("app-demo", "list").decision().allowed());
         assertFalse(listOnlyPlacements.apply("app-demo", "detail").decision().allowed());
         assertEquals("PANEL_ENTRY_NOT_FOUND", listOnlyPlacements.apply("app-demo", "missing").decision().code());
@@ -307,7 +307,7 @@ class ApplicationCatalogEntryOpenabilityTest {
         assertEquals(List.of(list), ((ApplicationCatalog.EntryMenu) openedDetail.get("menu")).panelUses());
         assertEquals(detail, detailGrantedCatalog.resolveEntry(detail.path(), user).getObject("use", ApplicationPanelUse.class));
         assertTrue(detailGrantedCatalog.admitOpenableEntry("app-demo", "detail", subject).allowed());
-        var grantedPlacements = detailGrantedCatalog.panelPlacementAdmissions(subject);
+        var grantedPlacements = detailGrantedCatalog.panelPlacementAdmissions(subject, Set.of("app-demo"));
         assertTrue(grantedPlacements.apply("app-demo", "detail").decision().allowed());
         assertEquals("panel-detail", grantedPlacements.apply("app-demo", "detail").registration().use().panelId());
     }
@@ -397,10 +397,10 @@ class ApplicationCatalogEntryOpenabilityTest {
             }
             return found;
         };
-        var catalog = spy(new ApplicationCatalog(
+        var catalog = CatalogRowsFixture.fromAll(spy(new ApplicationCatalog(
                 mock(JdbcTemplate.class), mock(TransactionTemplate.class), mock(ApplicationAccess.class),
                 "{}", mock(ApplicationIconCatalog.class), mock(SaTokenIdentityService.class),
-                mock(MemberPrincipalDirectory.class), realAuthorization, lookup));
+                mock(MemberPrincipalDirectory.class), realAuthorization, lookup)));
         doReturn(List.of(app)).when(catalog).all();
 
         // 1. Author enters all entries (menu + non-menu detail) and uses both panels with zero policy grants.
@@ -415,7 +415,7 @@ class ApplicationCatalogEntryOpenabilityTest {
         assertTrue(catalog.admitOpenableEntry("app-private", "detail", authorSubject).allowed());
         assertEquals(main, catalog.openPanelEntry(main.path(), null, null, authorSubject).getObject("use", ApplicationPanelUse.class));
         assertEquals(detail, catalog.openPanelEntry(detail.path(), null, null, authorSubject).getObject("use", ApplicationPanelUse.class));
-        assertTrue(catalog.panelPlacementAdmissions(authorSubject).apply("app-private", "detail").decision().allowed());
+        assertTrue(catalog.panelPlacementAdmissions(authorSubject, Set.of("app-private")).apply("app-private", "detail").decision().allowed());
 
         // 2. Ordinary member cannot see or enter any entry.
         var memberUser = new QueryAccessService.GrantUser("member-c", DOMAIN);
@@ -486,10 +486,10 @@ class ApplicationCatalogEntryOpenabilityTest {
             }
             return found;
         };
-        var catalog = spy(new ApplicationCatalog(
+        var catalog = CatalogRowsFixture.fromAll(spy(new ApplicationCatalog(
             mock(JdbcTemplate.class), mock(TransactionTemplate.class), mock(ApplicationAccess.class),
             "{}", mock(ApplicationIconCatalog.class), mock(SaTokenIdentityService.class),
-            mock(MemberPrincipalDirectory.class), authorization, lookup));
+            mock(MemberPrincipalDirectory.class), authorization, lookup)));
         doReturn(apps).when(catalog).all();
         return catalog;
     }
