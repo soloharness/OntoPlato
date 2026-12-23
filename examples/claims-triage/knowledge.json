@@ -1,0 +1,50 @@
+[
+  {
+    "id": "claims-triage-01",
+    "title": "A link is a reason to look, not proof",
+    "text": "Claims are linked when different policyholders use the same phone or the same payee account within triage_policy.link_days. A linked group needs at least group_claims claims from group_holders different policyholders. Using the same garage is not a link. A link never proves fraud.",
+    "tags": [
+      "Claims Triage"
+    ]
+  },
+  {
+    "id": "claims-triage-02",
+    "title": "Ordinary shared contacts",
+    "text": "Brokers, fleets, hotlines and families share contacts for good reasons. A person records what a contact is with a contact review. An ordinary contact stops linking claims until the review runs out. A contact used by busy_contact_claims or more claims links nothing until somebody has reviewed it, and those claims go to manual review.",
+    "tags": [
+      "Claims Triage"
+    ]
+  },
+  {
+    "id": "claims-triage-03",
+    "title": "Three routes",
+    "text": "Fast track means that no reason speaks against paying quickly. Manual review means that a person has to look at the listed reasons. Investigation is suggested for a linked group, or if a checked document contradicts the claim and the loss came early or the person claims often. The function suggests; a person decides.",
+    "tags": [
+      "Claims Triage"
+    ]
+  },
+  {
+    "id": "claims-triage-04",
+    "title": "A document counts once a person has checked it",
+    "text": "An assistant may read photos and estimates and note a finding. The result counts only when checked_by names a person.",
+    "tags": [
+      "Claims Triage"
+    ]
+  },
+  {
+    "id": "claims-triage-05",
+    "title": "Investigations settle a question",
+    "text": "An investigation has one question, an investigator and an outcome: confirmed, unfounded or inconclusive. Afterwards the claims return to manual review. Closing an investigation neither pays nor declines a claim. Claims that were cleared stay cleared until new claims join the group.",
+    "tags": [
+      "Claims Triage"
+    ]
+  },
+  {
+    "id": "claims-triage-06",
+    "title": "Declining a claim",
+    "text": "A decline needs a clause of the terms of this product, the facts that meet it and an explanation for the customer. A second person has to confirm it. It is never the result of a rule or of an assistant.",
+    "tags": [
+      "Claims Triage"
+    ]
+  }
+]
